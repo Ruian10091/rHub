@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" id="themeColorMeta" content="#2e2e32">
+  <title>rHub</title>
+  <link rel="apple-touch-icon" sizes="180x180" href="_rHub_.png">
+  <link rel="icon" type="image/png" href="_rHub_.png">
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --bg-main: #2e2e32;
+      --card-bg: #1b1c21;
+      --card-border: #2c2d35;
+      --input-bg: #25262d;
+      --text-main: #f5f5f5;
+      --text-muted: #9397a3;
+      --accent: #ee5f18;
+      --accent-soft: rgba(238, 95, 24, 0.16);
+      --safe-top: env(safe-area-inset-top, 14px);
+      --safe-bottom: env(safe-area-inset-bottom, 14px);
+      --safe-left: env(safe-area-inset-left, 16px);
+      --safe-right: env(safe-area-inset-right, 16px);
+    }
+
+    html {
+      background-color: var(--bg-main);
+      overscroll-behavior: none;
+      height: 100%;
+      width: 100%;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+      position: fixed;
+      inset: 0;
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      overscroll-behavior: none;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Horizontal Scroll-Snap Track (No Overscroll Whitespace) */
+    .snap-scroller {
+      display: flex;
+      width: 100vw;
+      height: 100dvh;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-x: none;
+      overscroll-behavior-y: none;
+      scrollbar-width: none;
+      background-color: var(--bg-main);
+    }
+    .snap-scroller::-webkit-scrollbar {
+      display: none;
+    }
+
+    .slide {
+      flex: 0 0 100vw;
+      width: 100vw;
+      height: 100dvh;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      background-color: var(--bg-main);
+      padding-top: calc(var(--safe-top) + 12px);
+      padding-bottom: calc(var(--safe-bottom) + 64px);
+      padding-left: max(18px, var(--safe-left));
+      padding-right: max(18px, var(--safe-right));
+    }
+
+    /* PAGE 1: Friendly Clock + AOD Trigger */
+    .page1-wrap {
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 14px;
+    }
+
+    .greeting-pill {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+    }
+
+    .clock {
+      cursor: pointer;
+      user-select: none;
+      padding: 6px 14px;
+    }
+
+    #time {
+      font-size: clamp(64px, 16vw, 175px);
+      font-weight: 600;
+      letter-spacing: -3px;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #date {
+      font-size: clamp(14px, 2vw, 20px);
+      color: var(--text-muted);
+      margin-top: 10px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      font-weight: 600;
+    }
+
+    .page1-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .swipe-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      opacity: 0.85;
+    }
+
+    /* PAGE 2: Responsive Dashboard Grid (Portrait = 1 col, Landscape/Desktop = 2x2) */
+    .dashboard-grid {
+      min-height: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      align-content: start;
+    }
+
+    .widget {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+    }
+
+    .widget-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      flex-shrink: 0;
+    }
+
+    .widget-title {
+      color: var(--text-muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+      font-weight: 800;
+    }
+
+    .widget-badge {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .widget-content {
+      font-size: 15px;
+      font-weight: 500;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    /* To-Do Styling */
+    .todo-input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+
+    .todo-input-row input {
+      flex: 1;
+      min-height: 42px;
+      background: var(--input-bg);
+      border: 1px solid #363844;
+      color: var(--text-main);
+      padding: 8px 12px;
+      border-radius: 12px;
+      font-size: 16px;
+      outline: none;
+    }
+
+    .todo-input-row input:focus {
+      border-color: var(--accent);
+    }
+
+    .btn {
+      min-height: 42px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      background: var(--input-bg);
+      color: var(--text-main);
+      border: 1px solid #363844;
+    }
+
+    #taskList {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    #taskList li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 42px;
+      background: #23242b;
+      padding: 8px 12px;
+      border-radius: 11px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    #taskList li.done span:first-child {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .del-task {
+      color: var(--text-muted);
+      font-size: 20px;
+      padding: 2px 8px;
+      line-height: 1;
+    }
+
+    .del-task:hover {
+      color: var(--accent);
+    }
+
+    /* Focus Timer Styling */
+    .timer-display {
+      font-size: clamp(38px, 6vw, 56px);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-main);
+      margin: 2px 0 12px 0;
+    }
+
+    .timer-controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: auto;
+    }
+
+    /* Links Styling */
+    .links-scroll {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .link-card-row {
+      display: block;
+      background: #23242b;
+      border: 1px solid transparent;
+      border-radius: 13px;
+      padding: 11px 13px;
+      text-decoration: none;
+      transition: border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .link-card-row:hover {
+      border-color: var(--accent);
+    }
+
+    .link-card-row:active {
+      transform: scale(0.985);
+    }
+
+    .link-title {
+      color: var(--accent);
+      font-size: 14px;
+      font-weight: 800;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .link-description {
+      color: var(--text-muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    /* Connection Styling */
+    .conn-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: auto;
+    }
+
+    .conn-stat {
+      background: #23242b;
+      border-radius: 11px;
+      padding: 9px 11px;
+    }
+
+    .conn-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 2px;
+    }
+
+    .conn-val {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    /* PAGE 3: Apps & Quick Scratchpad */
+    .page3-grid {
+      min-height: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      align-content: start;
+    }
+
+    .app-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      text-decoration: none;
+      color: var(--text-main);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+      transition: border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .app-card:hover {
+      border-color: var(--accent);
+    }
+
+    .app-card:active {
+      transform: scale(0.985);
+    }
+
+    .app-card h3 {
+      color: var(--accent);
+      font-size: 18px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 6px;
+    }
+
+    .app-card p {
+      color: var(--text-muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .app-badge {
+      align-self: flex-start;
+      background: var(--input-bg);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      border: 1px solid #363844;
+    }
+
+    .quick-pad {
+      width: 100%;
+      flex: 1;
+      min-height: 130px;
+      background: var(--input-bg);
+      border: 1px solid #363844;
+      border-radius: 13px;
+      color: var(--text-main);
+      padding: 12px;
+      font-family: inherit;
+      font-size: 16px;
+      line-height: 1.45;
+      resize: none;
+      outline: none;
+    }
+
+    .quick-pad:focus {
+      border-color: var(--accent);
+    }
+
+    /* Friendly Floating Page Pill Bar */
+    .nav-pill-bar {
+      position: fixed;
+      bottom: calc(var(--safe-bottom) + 8px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(27, 28, 33, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--card-border);
+      border-radius: 999px;
+      padding: 4px;
+      display: flex;
+      gap: 4px;
+      z-index: 20;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .nav-pill {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 15px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+      white-space: nowrap;
+    }
+
+    .nav-pill.active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    /* =========================================
+       HORIZONTAL (LANDSCAPE & DESKTOP) LAYOUT
+       ========================================= */
+    @media (orientation: landscape) and (min-width: 560px), (min-width: 820px) {
+      .dashboard-grid {
+        height: 100%;
+        grid-template-columns: repeat(2, 1fr);
+        grid-template-rows: repeat(2, minmax(0, 1fr));
+        align-content: stretch;
+      }
+
+      .widget {
+        min-height: 0;
+        padding: 14px 18px;
+      }
+
+      .page3-grid {
+        height: 100%;
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+        align-content: stretch;
+      }
+
+      .app-card {
+        min-height: 0;
+      }
+    }
+
+    /* Compact Landscape Phone Tweaks (e.g., iPhone 17e rotated sideways) */
+    @media (orientation: landscape) and (max-height: 460px) {
+      .slide {
+        padding-top: max(10px, var(--safe-top));
+        padding-bottom: calc(var(--safe-bottom) + 52px);
+      }
+      .page1-wrap {
+        gap: 8px;
+      }
+      #time {
+        font-size: clamp(54px, 14vh, 88px);
+      }
+      #date {
+        margin-top: 4px;
+        font-size: 13px;
+      }
+      .swipe-hint {
+        display: none;
+      }
+      .widget {
+        padding: 12px 14px;
+        border-radius: 16px;
+      }
+      .widget-header {
+        margin-bottom: 8px;
+      }
+      .timer-display {
+        font-size: 32px;
+        margin: 0 0 8px 0;
+      }
+      .btn, .todo-input-row input, #taskList li {
+        min-height: 36px;
+        padding: 6px 10px;
+      }
+      .nav-pill {
+        padding: 5px 13px;
+      }
+    }
+
+    /* =========================================
+       ALWAYS-ON DISPLAY (OLED POWER SAVER)
+       ========================================= */
+    .aod-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #000000;
+      color: #e4e4e7;
+      z-index: 200;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      user-select: none;
+      cursor: pointer;
+    }
+
+    .aod-overlay.active {
+      display: flex;
+    }
+
+    .aod-shift-box {
+      transition: transform 2s ease-in-out;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .aod-time {
+      font-size: clamp(72px, 19vw, 150px);
+      font-weight: 300;
+      letter-spacing: -3px;
+      color: #d4d4d8;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .aod-date {
+      font-size: 15px;
+      color: #71717a;
+      text-transform: uppercase;
+      letter-spacing: 2.5px;
+      font-weight: 600;
+    }
+
+    .aod-status {
+      margin-top: 12px;
+      font-size: 13px;
+      color: #ee5f18;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      opacity: 0.85;
+    }
+
+    .aod-hint {
+      position: fixed;
+      bottom: calc(var(--safe-bottom) + 16px);
+      font-size: 12px;
+      color: #52525b;
+      letter-spacing: 0.5px;
+    }
+
+    /* =========================================
+       SECRET 1996 WEBMASTER MODE OVERRIDES
+       ========================================= */
+    .retro-banner {
+      display: none;
+      position: fixed;
+      top: var(--safe-top);
+      left: 0;
+      width: 100vw;
+      background: #000080;
+      color: #ffff00;
+      border-bottom: 3px ridge #c0c0c0;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 12px;
+      font-weight: bold;
+      padding: 4px 0;
+      z-index: 100;
+    }
+
+    .retro-counter {
+      display: none;
+      position: fixed;
+      top: calc(var(--safe-top) + 30px);
+      right: 16px;
+      background: #000000;
+      color: #00ff00;
+      border: 2px inset #808080;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 11px;
+      font-weight: bold;
+      padding: 4px 8px;
+      z-index: 100;
+      letter-spacing: 1px;
+    }
+
+    html.mode-1996,
+    body.mode-1996,
+    body.mode-1996 .snap-scroller,
+    body.mode-1996 .slide {
+      background-color: #000022;
+      background-image: radial-gradient(#333366 1px, transparent 1px);
+      background-size: 20px 20px;
+      font-family: "Comic Sans MS", "Courier New", monospace;
+    }
+
+    body.mode-1996 .retro-banner,
+    body.mode-1996 .retro-counter {
+      display: block;
+    }
+
+    body.mode-1996 #time {
+      color: #00ff00;
+      font-family: "Courier New", Courier, monospace;
+      text-shadow: 0 0 12px rgba(0, 255, 0, 0.7);
+    }
+
+    body.mode-1996 #date {
+      color: #ffff00;
+      font-family: "Courier New", Courier, monospace;
+    }
+
+    body.mode-1996 .widget,
+    body.mode-1996 .app-card,
+    body.mode-1996 .greeting-pill {
+      background: #000080;
+      border: 3px outset #c0c0c0;
+      border-radius: 0;
+      box-shadow: 5px 5px 0px #000000;
+    }
+
+    body.mode-1996 .widget-title,
+    body.mode-1996 .app-card h3,
+    body.mode-1996 .link-title,
+    body.mode-1996 .conn-val {
+      color: #00ff00;
+      font-family: "Courier New", Courier, monospace;
+    }
+
+    body.mode-1996 .link-description,
+    body.mode-1996 .app-card p,
+    body.mode-1996 .conn-label {
+      color: #ffff00;
+    }
+
+    body.mode-1996 .btn,
+    body.mode-1996 .btn-secondary,
+    body.mode-1996 .app-badge,
+    body.mode-1996 .nav-pill-bar,
+    body.mode-1996 .nav-pill {
+      background: #c0c0c0;
+      color: #000000;
+      border: 2px outset #ffffff;
+      border-radius: 0;
+      font-family: "Courier New", Courier, monospace;
+    }
+
+    body.mode-1996 .nav-pill.active {
+      background: #000080;
+      color: #00ff00;
+    }
+
+    body.mode-1996 input,
+    body.mode-1996 .quick-pad,
+    body.mode-1996 #taskList li,
+    body.mode-1996 .link-card-row,
+    body.mode-1996 .conn-stat {
+      background: #000000;
+      color: #00ff00;
+      border: 2px inset #808080;
+      border-radius: 0;
+      font-family: "Courier New", Courier, monospace;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Hidden 1996 Mode Banner & Hit Counter -->
+  <div class="retro-banner">
+    <marquee scrollamount="6">*** WELCOME TO rHUB CYBERSPACE EDITION (1996) *** BEST VIEWED ON IPHONE 17e OR NETSCAPE NAVIGATOR 3.0 *** TRIPLE-CLICK CLOCK OR TYPE "1996" TO EXIT ***</marquee>
+  </div>
+  <div class="retro-counter" id="retroCounter">VISITOR #000420</div>
+
+  <!-- OLED Always-On Display Overlay -->
+  <div class="aod-overlay" id="aodOverlay" title="Tap anywhere to wake">
+    <div class="aod-shift-box" id="aodShiftBox">
+      <div class="aod-time" id="aodTime">00:00</div>
+      <div class="aod-date" id="aodDate">SATURDAY, DEC 12</div>
+      <div class="aod-status" id="aodStatus">● rHub Always-On</div>
+    </div>
+    <div class="aod-hint">Tap anywhere to wake</div>
+  </div>
+
+  <!-- Horizontal Scroll-Snap Pages -->
+  <div class="snap-scroller" id="scroller">
+
+    <!-- PAGE 1: Friendly Clock & AOD -->
+    <section class="slide" id="page1">
+      <div class="page1-wrap">
+        <div class="greeting-pill" id="greetingText">Welcome back to rHub</div>
+        <div class="clock" id="clockTrigger" title="Triple-click for a secret...">
+          <div id="time">00:00:00</div>
+          <div id="date">Loading date...</div>
+        </div>
+        <div class="page1-actions">
+          <button type="button" class="btn btn-secondary" id="btnEnterAod">🌙 Always-On Display</button>
+          <button type="button" class="btn btn-secondary" id="btnAutoAod">Auto-AOD: OFF</button>
+        </div>
+        <div class="swipe-hint">← Swipe sideways for Widgets & Apps →</div>
+      </div>
+    </section>
+
+    <!-- PAGE 2: Friendly Widget Dashboard -->
+    <section class="slide" id="page2">
+      <div class="dashboard-grid">
+
+        <!-- TO DO WIDGET -->
+        <div class="widget">
+          <div class="widget-header">
+            <div class="widget-title">To Do</div>
+            <span class="widget-badge" id="taskCountBadge">0 left</span>
+          </div>
+          <div class="widget-content">
+            <div class="todo-input-row">
+              <input type="text" id="task_input" placeholder="What's next?" enterkeyhint="done">
+              <button type="button" class="btn" onclick="add_task()">Add</button>
+            </div>
+            <ul id="taskList"></ul>
+          </div>
+        </div>
+
+        <!-- FOCUS TIMER WIDGET -->
+        <div class="widget">
+          <div class="widget-header">
+            <div class="widget-title">Focus Timer</div>
+            <span class="widget-badge" id="timerStateBadge">Ready</span>
+          </div>
+          <div class="widget-content">
+            <div class="timer-display" id="timerDisplay">25:00</div>
+            <div class="timer-controls">
+              <button type="button" class="btn" id="timerStartBtn" onclick="toggleTimer()">Start</button>
+              <button type="button" class="btn btn-secondary" onclick="setTimer(25)">25m Focus</button>
+              <button type="button" class="btn btn-secondary" onclick="setTimer(15)">15m</button>
+              <button type="button" class="btn btn-secondary" onclick="setTimer(5)">5m Break</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- CONNECTION & DEVICE WIDGET -->
+        <div class="widget">
+          <div class="widget-header">
+            <div class="widget-title">Connection</div>
+            <span class="widget-badge" id="onlineBadge">Checking</span>
+          </div>
+          <div class="widget-content">
+            <div class="conn-grid" id="quality"></div>
+          </div>
+        </div>
+
+        <!-- HELPFUL LINKS WIDGET -->
+        <div class="widget">
+          <div class="widget-header">
+            <div class="widget-title">Helpful Links</div>
+            <span class="widget-badge">Offline Ready</span>
+          </div>
+          <div class="widget-content">
+            <div class="links-scroll">
+              <a href="planner.html" class="link-card-row">
+                <div class="link-title"><span>Planner HQ</span><span>→</span></div>
+                <div class="link-description">Offline calendar, daily date notes, task manager & chill focus audio.</div>
+              </a>
+              <a href="digital_scratch_paper.html" class="link-card-row">
+                <div class="link-title"><span>Digital Scratch Paper</span><span>→</span></div>
+                <div class="link-description">Multi-page offline canvas with pen, highlighter, text & PNG export.</div>
+              </a>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- PAGE 3: Other Projects & Quick Note Pad -->
+    <section class="slide" id="page3">
+      <div class="page3-grid">
+        <a href="swimHub.html" class="app-card">
+          <div>
+            <h3>swimHub</h3>
+            <p>Tracks swim times (input after meet) and checks progress to next checkpoint (e.g. FLAGS, official time standards, personal goals, etc).</p>
+          </div>
+          <span class="app-badge">Open swimHub →</span>
+        </a>
+
+        <a href="digital_scratch_paper.html" class="app-card">
+          <div>
+            <h3>Digital Scratch Paper</h3>
+            <p>Multi-tab drawing board with pen, highlighter, text boxes, and PNG export.</p>
+          </div>
+          <span class="app-badge">Open Scratch Paper →</span>
+        </a>
+
+        <div class="app-card" style="cursor: default;">
+          <div class="widget-header" style="margin-bottom: 8px;">
+            <div class="widget-title">Quick Scratchpad</div>
+            <span class="widget-badge" id="noteSavedBadge">Saved</span>
+          </div>
+          <textarea id="hubQuickNote" class="quick-pad" placeholder="Jot down quick thoughts right on Page 3 (saves locally)..."></textarea>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Friendly Bottom Pill Switcher -->
+  <nav class="nav-pill-bar" aria-label="Page Switcher">
+    <button type="button" class="nav-pill active" data-page="0">Clock</button>
+    <button type="button" class="nav-pill" data-page="1">Widgets</button>
+    <button type="button" class="nav-pill" data-page="2">Apps</button>
+  </nav>
+
+  <script>
+    // --- Friendly Greeting & Live Clock ---
+    function updateClock() {
+      const now = new Date();
+      const hour = now.getHours();
+      const greeting = hour < 12 ? "Good morning ☀️" : hour < 18 ? "Good afternoon 👋" : "Good evening 🌙";
+      document.getElementById("greetingText").textContent = `${greeting} • rHub`;
+
+      document.getElementById("time").innerText = now.toLocaleTimeString(undefined, {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false
+      });
+
+      document.getElementById("date").innerText = now.toLocaleDateString(undefined, {
+        weekday: "short",
+        year: "numeric",
+        month: "long",
+        day: "numeric"
+      });
+
+      document.getElementById("aodTime").innerText = now.toLocaleTimeString(undefined, {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false
+      });
+      document.getElementById("aodDate").innerText = now.toLocaleDateString(undefined, {
+        weekday: "long",
+        month: "short",
+        day: "numeric"
+      });
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // --- Always-On Display (AOD) Mode ---
+    const aodOverlay = document.getElementById("aodOverlay");
+    const aodShiftBox = document.getElementById("aodShiftBox");
+    const themeColorMeta = document.getElementById("themeColorMeta");
+    let wakeLock = null;
+    let aodShiftTimer = null;
+    let autoAodEnabled = localStorage.getItem("rhub_auto_aod") === "1";
+    let idleTimer = null;
+
+    async function requestScreenWakeLock() {
+      if ("wakeLock" in navigator) {
+        try { wakeLock = await navigator.wakeLock.request("screen"); } catch (e) {}
+      }
+    }
+
+    function releaseScreenWakeLock() {
+      if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+    }
+
+    function syncThemeMeta() {
+      if (aodOverlay.classList.contains("active")) {
+        themeColorMeta.setAttribute("content", "#000000");
+      } else if (document.body.classList.contains("mode-1996")) {
+        themeColorMeta.setAttribute("content", "#000022");
+      } else {
+        themeColorMeta.setAttribute("content", "#2e2e32");
+      }
+    }
+
+    function enterAod() {
+      aodOverlay.classList.add("active");
+      syncThemeMeta();
+      updateAodStatus();
+      requestScreenWakeLock();
+      aodShiftTimer = setInterval(() => {
+        const dx = Math.floor(Math.random() * 16) - 8;
+        const dy = Math.floor(Math.random() * 20) - 10;
+        aodShiftBox.style.transform = `translate(${dx}px, ${dy}px)`;
+      }, 30000);
+    }
+
+    function exitAod() {
+      aodOverlay.classList.remove("active");
+      syncThemeMeta();
+      clearInterval(aodShiftTimer);
+      aodShiftBox.style.transform = "translate(0px, 0px)";
+      releaseScreenWakeLock();
+      resetIdleTimer();
+    }
+
+    function updateAodStatus() {
+      const openTasks = tasks.filter(t => !t.done).length;
+      if (timerInterval) {
+        document.getElementById("aodStatus").textContent = `⏱ Focus: ${document.getElementById("timerDisplay").textContent}`;
+      } else if (openTasks > 0) {
+        document.getElementById("aodStatus").textContent = `✓ ${openTasks} task${openTasks === 1 ? "" : "s"} left today`;
+      } else {
+        document.getElementById("aodStatus").textContent = navigator.onLine ? "● Online • rHub" : "● Offline Ready • rHub";
+      }
+    }
+
+    document.getElementById("btnEnterAod").addEventListener("click", enterAod);
+    aodOverlay.addEventListener("click", exitAod);
+
+    const btnAutoAod = document.getElementById("btnAutoAod");
+    function syncAutoAodBtn() {
+      btnAutoAod.textContent = autoAodEnabled ? "Auto-AOD: ON (45s)" : "Auto-AOD: OFF";
+      btnAutoAod.style.borderColor = autoAodEnabled ? "#ee5f18" : "#363844";
+      btnAutoAod.style.color = autoAodEnabled ? "#ee5f18" : "#f5f5f5";
+    }
+    syncAutoAodBtn();
+
+    function resetIdleTimer() {
+      clearTimeout(idleTimer);
+      if (!autoAodEnabled || aodOverlay.classList.contains("active")) return;
+      idleTimer = setTimeout(enterAod, 45000);
+    }
+
+    btnAutoAod.addEventListener("click", () => {
+      autoAodEnabled = !autoAodEnabled;
+      localStorage.setItem("rhub_auto_aod", autoAodEnabled ? "1" : "0");
+      syncAutoAodBtn();
+      resetIdleTimer();
+    });
+
+    ["touchstart", "mousedown", "keydown", "scroll"].forEach(evt => {
+      document.addEventListener(evt, resetIdleTimer, { passive: true });
+    });
+    resetIdleTimer();
+
+    // --- Secret 1996 Mode Trigger (Triple-Click Clock OR Type "1996") ---
+    const RETRO_KEY = "rhub_1996_mode";
+    const HITS_KEY = "rhub_1996_hits";
+    let hits = Number(localStorage.getItem(HITS_KEY)) || 420;
+
+    function updateHitCounter() {
+      document.getElementById("retroCounter").textContent =
+        `VISITOR #${String(hits).padStart(6, "0")}`;
+    }
+
+    function toggle1996Mode(forceState) {
+      const isEnabled = forceState !== undefined
+        ? forceState
+        : !document.body.classList.contains("mode-1996");
+
+      document.documentElement.classList.toggle("mode-1996", isEnabled);
+      document.body.classList.toggle("mode-1996", isEnabled);
+      localStorage.setItem(RETRO_KEY, isEnabled ? "1" : "0");
+      syncThemeMeta();
+
+      if (isEnabled) {
+        hits++;
+        localStorage.setItem(HITS_KEY, hits);
+        updateHitCounter();
+      }
+    }
+
+    if (localStorage.getItem(RETRO_KEY) === "1") {
+      document.documentElement.classList.add("mode-1996");
+      document.body.classList.add("mode-1996");
+      syncThemeMeta();
+      updateHitCounter();
+    }
+
+    let clockClicks = 0;
+    let clockClickTimer = null;
+    document.getElementById("clockTrigger").addEventListener("click", () => {
+      clockClicks++;
+      clearTimeout(clockClickTimer);
+      if (clockClicks === 3) {
+        clockClicks = 0;
+        toggle1996Mode();
+      } else {
+        clockClickTimer = setTimeout(() => { clockClicks = 0; }, 500);
+      }
+    });
+
+    let keyBuffer = "";
+    document.addEventListener("keydown", (e) => {
+      if (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "TEXTAREA") return;
+      if (e.key.length === 1) {
+        keyBuffer = (keyBuffer + e.key).slice(-4);
+        if (keyBuffer === "1996") {
+          keyBuffer = "";
+          toggle1996Mode();
+        }
+      }
+    });
+
+    // --- Connection Status ---
+    function updateConnectionInfo() {
+      const status = document.getElementById("quality");
+      const badge = document.getElementById("onlineBadge");
+      const online = navigator.onLine;
+
+      badge.textContent = online ? "Online" : "Offline";
+      badge.style.color = online ? "#34d399" : "#ee5f18";
+      badge.style.background = online ? "rgba(52, 211, 153, 0.15)" : "rgba(238, 95, 24, 0.16)";
+
+      if ("connection" in navigator && navigator.connection) {
+        const conn = navigator.connection;
+        status.innerHTML = `
+          <div class="conn-stat"><div class="conn-label">Status</div><div class="conn-val">${online ? "Connected" : "Offline"}</div></div>
+          <div class="conn-stat"><div class="conn-label">Network</div><div class="conn-val">${(conn.effectiveType || "Wi-Fi").toUpperCase()}</div></div>
+          <div class="conn-stat"><div class="conn-label">Speed</div><div class="conn-val">~${conn.downlink || "—"} Mbps</div></div>
+          <div class="conn-stat"><div class="conn-label">Latency</div><div class="conn-val">${conn.rtt || "—"} ms</div></div>
+        `;
+      } else {
+        status.innerHTML = `
+          <div class="conn-stat"><div class="conn-label">Status</div><div class="conn-val">${online ? "Connected" : "Offline Mode"}</div></div>
+          <div class="conn-stat"><div class="conn-label">Local Storage</div><div class="conn-val">Active ✓</div></div>
+          <div class="conn-stat"><div class="conn-label">Platform</div><div class="conn-val">iOS / Web</div></div>
+          <div class="conn-stat"><div class="conn-label">Offline Apps</div><div class="conn-val">Ready</div></div>
+        `;
+      }
+    }
+    updateConnectionInfo();
+    window.addEventListener("online", updateConnectionInfo);
+    window.addEventListener("offline", updateConnectionInfo);
+    if ("connection" in navigator && navigator.connection) {
+      navigator.connection.addEventListener("change", updateConnectionInfo);
+    }
+
+    // --- Persistent To-Do List ---
+    const TASK_KEY = "rhub_tasks_v1";
+    let tasks = JSON.parse(localStorage.getItem(TASK_KEY)) || [];
+
+    function saveTasks() {
+      localStorage.setItem(TASK_KEY, JSON.stringify(tasks));
+    }
+
+    function renderTasks() {
+      const list = document.getElementById("taskList");
+      const badge = document.getElementById("taskCountBadge");
+      const remaining = tasks.filter(t => !t.done).length;
+      badge.textContent = `${remaining} left`;
+
+      list.innerHTML = "";
+      if (tasks.length === 0) {
+        list.innerHTML = `<li style="color:#858995; justify-content:center; cursor:default;">All clear! Add a task above.</li>`;
+        return;
+      }
+
+      tasks.forEach((task, index) => {
+        const li = document.createElement("li");
+        if (task.done) li.classList.add("done");
+
+        const span = document.createElement("span");
+        span.textContent = (task.done ? "✓ " : "○ ") + task.text;
+        li.onclick = () => {
+          tasks[index].done = !tasks[index].done;
+          saveTasks();
+          renderTasks();
+        };
+
+        const del = document.createElement("span");
+        del.className = "del-task";
+        del.textContent = "×";
+        del.onclick = (e) => {
+          e.stopPropagation();
+          tasks.splice(index, 1);
+          saveTasks();
+          renderTasks();
+        };
+
+        li.appendChild(span);
+        li.appendChild(del);
+        list.appendChild(li);
+      });
+    }
+
+    function add_task() {
+      const input = document.getElementById("task_input");
+      const text = input.value.trim();
+      if (!text) return;
+      tasks.push({ text, done: false });
+      saveTasks();
+      renderTasks();
+      input.value = "";
+    }
+
+    document.getElementById("task_input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") add_task();
+    });
+
+    renderTasks();
+
+    // --- Page 3 Quick Scratchpad ---
+    const QUICK_NOTE_KEY = "rhub_quick_note_v1";
+    const quickNote = document.getElementById("hubQuickNote");
+    const noteSavedBadge = document.getElementById("noteSavedBadge");
+    quickNote.value = localStorage.getItem(QUICK_NOTE_KEY) || "";
+    quickNote.addEventListener("input", () => {
+      localStorage.setItem(QUICK_NOTE_KEY, quickNote.value);
+      noteSavedBadge.textContent = "Saved ✓";
+    });
+
+    // --- Focus Timer ---
+    let timerSeconds = 25 * 60;
+    let timerInterval = null;
+
+    function playTimerDoneChime() {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new Ctx();
+        [523.25, 659.25, 783.99].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.14);
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.14);
+          gain.gain.linearRampToValueAtTime(0.25, ctx.currentTime + i * 0.14 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.14 + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.14);
+          osc.stop(ctx.currentTime + i * 0.14 + 0.48);
+        });
+      } catch (e) {}
+    }
+
+    function updateTimerUI() {
+      const mins = String(Math.floor(timerSeconds / 60)).padStart(2, "0");
+      const secs = String(timerSeconds % 60).padStart(2, "0");
+      document.getElementById("timerDisplay").textContent = `${mins}:${secs}`;
+      document.getElementById("timerStateBadge").textContent = timerInterval ? "Focusing" : "Ready";
+      if (aodOverlay.classList.contains("active")) updateAodStatus();
+    }
+
+    function toggleTimer() {
+      const btn = document.getElementById("timerStartBtn");
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        btn.textContent = "Start";
+      } else {
+        btn.textContent = "Pause";
+        timerInterval = setInterval(() => {
+          if (timerSeconds > 0) {
+            timerSeconds--;
+            updateTimerUI();
+          } else {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            btn.textContent = "Start";
+            playTimerDoneChime();
+            updateTimerUI();
+          }
+        }, 1000);
+      }
+      updateTimerUI();
+    }
+
+    function setTimer(minutes) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      document.getElementById("timerStartBtn").textContent = "Start";
+      timerSeconds = minutes * 60;
+      updateTimerUI();
+    }
+
+    // --- Scroll-Snap Sync with Bottom Pill Switcher & Rotation Resize ---
+    const scroller = document.getElementById("scroller");
+    const navPills = document.querySelectorAll(".nav-pill");
+    let currentPage = 0;
+
+    function scrollToPage(index, instant = false) {
+      const clamped = Math.max(0, Math.min(2, index));
+      currentPage = clamped;
+      navPills.forEach((p, idx) => p.classList.toggle("active", idx === currentPage));
+      scroller.scrollTo({
+        left: clamped * window.innerWidth,
+        behavior: instant ? "auto" : "smooth"
+      });
+    }
+
+    navPills.forEach(pill => {
+      pill.addEventListener("click", () => scrollToPage(Number(pill.dataset.page)));
+    });
+
+    scroller.addEventListener("scroll", () => {
+      const pageIdx = Math.round(scroller.scrollLeft / window.innerWidth);
+      if (pageIdx !== currentPage && pageIdx >= 0 && pageIdx <= 2) {
+        currentPage = pageIdx;
+        navPills.forEach((p, idx) => p.classList.toggle("active", idx === currentPage));
+      }
+    }, { passive: true });
+
+    // Re-align active slide cleanly when rotating between portrait & landscape
+    window.addEventListener("resize", () => {
+      scrollToPage(currentPage, true);
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "TEXTAREA") return;
+      if (e.key === "ArrowRight") scrollToPage(currentPage + 1);
+      if (e.key === "ArrowLeft") scrollToPage(currentPage - 1);
+    });
+  </script>
+</body>
+</html>
