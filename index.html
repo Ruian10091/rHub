@@ -744,6 +744,13 @@
     }
   </style>
 </head>
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./service-worker.js");
+    });
+  }
+</script>
 <body>
 
   <!-- Hidden 1996 Mode Banner & Hit Counter -->
